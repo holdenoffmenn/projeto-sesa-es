@@ -52,9 +52,41 @@ gcloud config set project codeiard
 # se necessário: gcloud services enable aiplatform.googleapis.com
 ```
 
-Modelo padrão validado neste projeto: **`gemini-2.5-flash`** (ajuste via `GEMINI_MODEL` no `.env`).
+## Autenticação do Gemini
 
-## Setup
+### Local (Vertex + ADC) — como você já usa
+
+```bash
+gcloud auth application-default login
+gcloud config set project codeiard
+```
+
+Sem `GOOGLE_API_KEY` no `.env`, o app usa **Vertex AI**.
+
+### Streamlit Cloud / API key (recomendado no deploy)
+
+1. Crie uma chave em [Google AI Studio](https://aistudio.google.com/apikey)
+2. No Cloud: **Manage app → Settings → Secrets**:
+
+```toml
+GOOGLE_API_KEY = "sua-chave"
+GEMINI_MODEL = "gemini-2.5-flash"
+```
+
+3. Localmente (opcional): copie `.streamlit/secrets.toml.example` → `.streamlit/secrets.toml`
+   ou defina `GOOGLE_API_KEY` no `.env`.
+
+Com `GOOGLE_API_KEY` definida, o app usa **`vertexai=False`** (Google AI Studio).
+
+## Deploy no Streamlit Community Cloud
+
+1. Suba o código para o GitHub
+2. Em [share.streamlit.io](https://share.streamlit.io) → **New app**
+   - Main file: `app/streamlit_app.py`
+   - Python 3.11+
+3. Configure o Secret `GOOGLE_API_KEY` (acima)
+4. Deploy — CKAN público (`dados.es.gov.br`) não precisa de secret
+
 
 ```bash
 cd /home/holden/projetos-cet/buscador-dados-sesa
@@ -82,7 +114,9 @@ PYTHONPATH=src python -c "from assistente_sesa.graph import ask; print(ask('Quai
 
 - **UI:** Streamlit
 - **Orquestração:** LangGraph (multiagente: router → catalog|analytics|refuse → synthesizer)
-- **LLM:** Gemini Flash via `langchain-google-genai` + Vertex AI + Application Default Credentials (`gcloud auth application-default login`)
+- **LLM:** Gemini Flash via `langchain-google-genai`
+  - **Cloud / simples:** `GOOGLE_API_KEY` (Google AI Studio, `vertexai=False`)
+  - **Local Vert:** Vertex AI + ADC (`gcloud auth application-default login`)
 - **Dados:** CKAN Datastore API (`dados.es.gov.br`) — ao vivo, sem índice local
 - **Gráficos:** quando a tool devolve série (≥2 pontos), a UI plota linha/barra automaticamente
   (dengue/agravos, leitos, HEMOES, comparação de períodos)

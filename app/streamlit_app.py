@@ -8,6 +8,7 @@ Executar:
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ import pandas as pd
 import streamlit as st
 
 from assistente_sesa.charts import ChartSpec
+from assistente_sesa.config import clear_settings_cache, get_settings
 from assistente_sesa.graph import ask
 
 st.set_page_config(
@@ -28,6 +30,39 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="collapsed",
 )
+
+
+def _hydrate_streamlit_secrets() -> None:
+    """Copia Streamlit Secrets → os.environ (Cloud e .streamlit/secrets.toml local)."""
+    try:
+        secrets = st.secrets
+    except Exception:  # noqa: BLE001 — sem secrets.toml / ainda não carregado
+        return
+
+    keys = (
+        "GOOGLE_API_KEY",
+        "GCP_PROJECT",
+        "GCP_LOCATION",
+        "GEMINI_MODEL",
+        "USE_VERTEX_AI",
+        "CKAN_BASE_URL",
+    )
+    changed = False
+    for key in keys:
+        if key not in secrets:
+            continue
+        value = secrets.get(key)
+        if value is None or str(value).strip() == "":
+            continue
+        if not os.environ.get(key):
+            os.environ[key] = str(value).strip()
+            changed = True
+    if changed:
+        clear_settings_cache()
+
+
+_hydrate_streamlit_secrets()
+
 
 # ---------------------------------------------------------------------------
 # Visual — gov-tech moderno: slate frio + teal institucional (sem cream/purple)
@@ -556,7 +591,14 @@ Consulta **ao vivo** o
 """
     )
     st.markdown("---")
-    st.caption("Gemini 2.5 Flash · Vertex AI")
+    _settings = get_settings()
+    _llm_mode = (
+        "Google AI Studio (API key)"
+        if not _settings.uses_vertex_ai
+        else "Vertex AI (ADC)"
+    )
+    st.caption(f"Gemini · {_settings.gemini_model}")
+    st.caption(_llm_mode)
     st.caption("LangGraph multiagente")
     if st.button("Nova conversa", use_container_width=True, type="primary"):
         st.session_state.messages = []
@@ -642,8 +684,10 @@ if prompt:
             answer = (
                 "Não consegui concluir a consulta agora. "
                 f"Detalhe técnico: `{exc}`.\n\n"
-                "Verifique `gcloud auth application-default login` e acesso ao "
-                "projeto Vertex (`codeiard`)."
+                "Verifique a autenticação do Gemini:\n"
+                "- **Streamlit Cloud / API key:** `GOOGLE_API_KEY` em Secrets\n"
+                "- **Local Vertex:** `gcloud auth application-default login` "
+                "e projeto `codeiard`"
             )
         status.empty()
         st.markdown(answer)

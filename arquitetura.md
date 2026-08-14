@@ -196,4 +196,14 @@ src/assistente_sesa/
 
 ## 7. Stack resumida
 
-**Streamlit** → **`ask()`** → **LangGraph (5 nós)** → **Gemini 2.5 Flash (Vertex AI)** + **tools determinísticas** → **CKAN ao vivo** → texto + gráficos na UI.
+**Streamlit** → **`ask()`** → **LangGraph (5 nós)** → **Gemini 2.5 Flash**
+(Google AI Studio API key **ou** Vertex AI + ADC) + **tools determinísticas** →
+**CKAN ao vivo** → texto + gráficos na UI.
+
+### Auth do LLM
+
+| Ambiente | Como |
+|----------|------|
+| Streamlit Cloud | Secret `GOOGLE_API_KEY` → `vertexai=False` |
+| Local (padrão atual) | ADC / `gcloud auth application-default login` → Vertex |
+| Local com key | `GOOGLE_API_KEY` no `.env` ou `.streamlit/secrets.toml` |

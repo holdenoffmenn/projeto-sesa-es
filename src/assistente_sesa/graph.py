@@ -253,14 +253,24 @@ def _is_elliptical_followup(text: str) -> bool:
 
 
 def build_llm(*, temperature: float = 0.1) -> ChatGoogleGenerativeAI:
+    """Gemini Flash via Google AI Studio (API key) ou Vertex AI (ADC)."""
     settings = get_settings()
+    common: dict[str, Any] = {
+        "model": settings.gemini_model,
+        "temperature": temperature,
+        "max_output_tokens": 4096,
+    }
+    if settings.uses_vertex_ai:
+        return ChatGoogleGenerativeAI(
+            **common,
+            project=settings.gcp_project,
+            location=settings.gcp_location,
+            vertexai=True,
+        )
     return ChatGoogleGenerativeAI(
-        model=settings.gemini_model,
-        project=settings.gcp_project,
-        location=settings.gcp_location,
-        vertexai=True,
-        temperature=temperature,
-        max_output_tokens=4096,
+        **common,
+        google_api_key=settings.require_google_api_key(),
+        vertexai=False,
     )
 
 
