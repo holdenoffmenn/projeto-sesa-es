@@ -1,0 +1,35 @@
+[project]
+name = "assistente-dados-sesa"
+version = "0.1.0"
+description = "MVP — Assistente de consulta a dados abertos da SESA/ES"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "streamlit>=1.40.0",
+  "langgraph>=0.2.60",
+  "langchain-core>=0.3.28",
+  "langchain-google-genai>=2.1.0",
+  "httpx>=0.28.0",
+  "pydantic>=2.10.0",
+  "pydantic-settings>=2.7.0",
+  "python-dateutil>=2.9.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8.0", "pyright>=1.1.390"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
